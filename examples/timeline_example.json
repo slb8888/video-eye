@@ -1,0 +1,286 @@
+{
+  "meta": {
+    "input": "/workspace/video-eye-demo/demo_multi.mp4",
+    "input_arg": "/workspace/video-eye-demo/demo_multi.mp4",
+    "mode": "standard",
+    "model": "base",
+    "lang": "auto",
+    "max_frames": 24,
+    "no_audio": false,
+    "no_ocr": false,
+    "start": 0.0,
+    "end": 17.04,
+    "frame_width": 960,
+    "version": "1.5.0",
+    "elapsed": 2.15,
+    "generated_at": "2027-01-01 14:56:00",
+    "status": "ok",
+    "warnings": [],
+    "ocr_used": true,
+    "contact_sheet": "/workspace/video-eye-demo/demo/contact_sheet.jpg",
+    "report_lang": "zh"
+  },
+  "probe": {
+    "path": "/workspace/video-eye-demo/demo_multi.mp4",
+    "size": 205298,
+    "duration": 17.043,
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "bitrate": 96368,
+    "width": 1280,
+    "height": 720,
+    "fps": 25.0,
+    "vcodec": "h264",
+    "has_video": true,
+    "has_audio": true,
+    "acodec": "aac",
+    "audio_channels": 1,
+    "audio_sample_rate": 24000
+  },
+  "transcript": {
+    "language": "zh",
+    "language_prob": 0.997,
+    "model": "base",
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 3.16,
+        "text": "大家好,今天介绍我们的新产品",
+        "avg_logprob": -0.345,
+        "low_conf": false,
+        "no_speech_prob": 0.04
+      },
+      {
+        "start": 5.16,
+        "end": 7.92,
+        "text": "这个工具可以自动生成视频字幕",
+        "avg_logprob": -0.345,
+        "low_conf": false,
+        "no_speech_prob": 0.04
+      },
+      {
+        "start": 7.92,
+        "end": 9.92,
+        "text": "还能提取画面里的文字",
+        "avg_logprob": -0.345,
+        "low_conf": false,
+        "no_speech_prob": 0.04
+      },
+      {
+        "start": 12.18,
+        "end": 14.54,
+        "text": "感谢观看,欢迎提问",
+        "avg_logprob": -0.345,
+        "low_conf": false,
+        "no_speech_prob": 0.04
+      }
+    ],
+    "error": null,
+    "silent": false
+  },
+  "timeline": [
+    {
+      "index": 0,
+      "t": 0.04,
+      "ts": "00:00:00.0",
+      "frame": "frames/frame_000_00000.042.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0,
+      "ocr": "第一章项目背景 / 大家好，今天介绍我们的新产品",
+      "asr": [
+        {
+          "start": 0.0,
+          "end": 3.16,
+          "text": "大家好,今天介绍我们的新产品",
+          "low_conf": false
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "t": 2.32,
+      "ts": "00:00:02.3",
+      "frame": "frames/frame_001_00002.322.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0,
+      "ocr": "第一章项目背景 / 大家好，今天介绍我们的新产品",
+      "asr": []
+    },
+    {
+      "index": 2,
+      "t": 4.6,
+      "ts": "00:00:04.6",
+      "frame": "frames/frame_002_00004.602.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0,
+      "ocr": "第一章项目背景 / 大家好，今天介绍我们的新产品",
+      "asr": []
+    },
+    {
+      "index": 3,
+      "t": 5.36,
+      "ts": "00:00:05.4",
+      "frame": "frames/frame_003_00005.362.jpg",
+      "is_scene_cut": true,
+      "diff": 0.1387,
+      "ocr": "第二幕功能演示 / 这个工具可以自动生成视频字幕",
+      "asr": [
+        {
+          "start": 5.16,
+          "end": 7.92,
+          "text": "这个工具可以自动生成视频字幕",
+          "low_conf": false
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "t": 7.64,
+      "ts": "00:00:07.6",
+      "frame": "frames/frame_004_00007.642.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0,
+      "ocr": "第二幕功能演示 / 这个工具可以自动生成视频字幕",
+      "asr": [
+        {
+          "start": 7.92,
+          "end": 9.92,
+          "text": "还能提取画面里的文字",
+          "low_conf": false
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "t": 9.92,
+      "ts": "00:00:09.9",
+      "frame": "frames/frame_005_00009.922.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0,
+      "ocr": "第二幕功能演示 / 这个工具可以自动生成视频字幕",
+      "asr": []
+    },
+    {
+      "index": 6,
+      "t": 12.2,
+      "ts": "00:00:12.2",
+      "frame": "frames/frame_006_00012.202.jpg",
+      "is_scene_cut": true,
+      "diff": 0.1971,
+      "ocr": "第三幕总结 / 感谢观看，欢迎提问",
+      "asr": [
+        {
+          "start": 12.18,
+          "end": 14.54,
+          "text": "感谢观看,欢迎提问",
+          "low_conf": false
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "t": 14.48,
+      "ts": "00:00:14.5",
+      "frame": "frames/frame_007_00014.482.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0,
+      "ocr": "第三幕总结 / 感谢观看，欢迎提问",
+      "asr": []
+    },
+    {
+      "index": 8,
+      "t": 16.76,
+      "ts": "00:00:16.8",
+      "frame": "frames/frame_008_00016.762.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0,
+      "ocr": "第三幕总结 / 感谢观看，欢迎提问",
+      "asr": []
+    }
+  ],
+  "contact_sheet": "/workspace/video-eye-demo/demo/contact_sheet.jpg",
+  "frames": [
+    {
+      "index": 0,
+      "t": 0.04,
+      "ts": "00:00:00.0",
+      "file": "frames/frame_000_00000.042.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0
+    },
+    {
+      "index": 1,
+      "t": 2.32,
+      "ts": "00:00:02.3",
+      "file": "frames/frame_001_00002.322.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0
+    },
+    {
+      "index": 2,
+      "t": 4.6,
+      "ts": "00:00:04.6",
+      "file": "frames/frame_002_00004.602.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0
+    },
+    {
+      "index": 3,
+      "t": 5.36,
+      "ts": "00:00:05.4",
+      "file": "frames/frame_003_00005.362.jpg",
+      "is_scene_cut": true,
+      "diff": 0.1387
+    },
+    {
+      "index": 4,
+      "t": 7.64,
+      "ts": "00:00:07.6",
+      "file": "frames/frame_004_00007.642.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0
+    },
+    {
+      "index": 5,
+      "t": 9.92,
+      "ts": "00:00:09.9",
+      "file": "frames/frame_005_00009.922.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0
+    },
+    {
+      "index": 6,
+      "t": 12.2,
+      "ts": "00:00:12.2",
+      "file": "frames/frame_006_00012.202.jpg",
+      "is_scene_cut": true,
+      "diff": 0.1971
+    },
+    {
+      "index": 7,
+      "t": 14.48,
+      "ts": "00:00:14.5",
+      "file": "frames/frame_007_00014.482.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0
+    },
+    {
+      "index": 8,
+      "t": 16.76,
+      "ts": "00:00:16.8",
+      "file": "frames/frame_008_00016.762.jpg",
+      "is_scene_cut": false,
+      "diff": 0.0
+    }
+  ],
+  "keywords": [
+    "第一章项目背景",
+    "大家好，今天介绍我们的新产品",
+    "第二幕功能演示",
+    "这个工具可以自动生成视频字幕",
+    "第三幕总结",
+    "感谢观看，欢迎提问"
+  ],
+  "persistent_ui": [],
+  "warnings": [],
+  "status": "ok"
+}

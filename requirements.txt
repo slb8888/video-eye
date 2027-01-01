@@ -1,0 +1,9 @@
+# required
+Pillow
+numpy
+
+# recommended (OCR + speech + zh conversion + URL downloads)
+rapidocr-onnxruntime
+faster-whisper
+opencc-python-reimplemented
+yt-dlp

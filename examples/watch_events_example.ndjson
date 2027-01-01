@@ -1,0 +1,18 @@
+{"seq": 1, "type": "frame", "t": 0.0, "diff": 1.0, "changed": true, "frame": "/tmp/watch_demo/frames/watch_00000.00.jpg", "latest": "/tmp/watch_demo/latest.jpg", "ocr": "第一章项目背景 / 大家好，今天介绍我们的新产品"}
+{"seq": 2, "type": "frame", "t": 1.0, "diff": 0.0, "changed": false}
+{"seq": 3, "type": "frame", "t": 2.0, "diff": 0.0, "changed": false}
+{"seq": 4, "type": "frame", "t": 3.0, "diff": 0.0, "changed": false}
+{"seq": 5, "type": "frame", "t": 4.0, "diff": 0.0, "changed": false}
+{"seq": 6, "type": "frame", "t": 5.0, "diff": 0.136, "changed": true, "frame": "/tmp/watch_demo/frames/watch_00005.00.jpg", "latest": "/tmp/watch_demo/latest.jpg", "ocr": "第二幕功能演示 / 这个工具可以自动生成视频字幕"}
+{"seq": 7, "type": "frame", "t": 6.0, "diff": 0.0, "changed": false}
+{"seq": 8, "type": "frame", "t": 7.0, "diff": 0.0, "changed": false}
+{"seq": 9, "type": "frame", "t": 8.0, "diff": 0.0, "changed": false}
+{"seq": 10, "type": "frame", "t": 9.0, "diff": 0.0, "changed": false}
+{"seq": 11, "type": "frame", "t": 10.0, "diff": 0.0, "changed": false}
+{"seq": 12, "type": "frame", "t": 11.0, "diff": 0.0, "changed": false}
+{"seq": 13, "type": "frame", "t": 12.0, "diff": 0.1971, "changed": true, "frame": "/tmp/watch_demo/frames/watch_00012.00.jpg", "latest": "/tmp/watch_demo/latest.jpg", "ocr": "第三幕总结 / 感谢观看，欢迎提问"}
+{"seq": 14, "type": "frame", "t": 13.0, "diff": 0.0, "changed": false}
+{"seq": 15, "type": "frame", "t": 14.0, "diff": 0.0, "changed": false}
+{"seq": 16, "type": "frame", "t": 15.0, "diff": 0.0, "changed": false}
+{"seq": 17, "type": "frame", "t": 16.0, "diff": 0.0, "changed": false}
+{"seq": 18, "type": "end", "frames": 17, "elapsed": 0.8, "events_file": "/tmp/watch_demo/events.ndjson", "ocr_engine": "rapid"}

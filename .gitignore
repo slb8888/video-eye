@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+video_eye_out/
+video_eye_downloads/
+.DS_Store
