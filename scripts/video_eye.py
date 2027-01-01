@@ -31,7 +31,7 @@ import time
 import traceback
 from pathlib import Path
 
-VERSION = "1.4.3"
+VERSION = "1.5.0"
 MODELS_DIR = os.environ.get("VIDEO_EYE_MODELS", os.path.expanduser("~/.cache/video-eye-models"))
 HF_MIRROR = os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
 
@@ -844,6 +844,82 @@ def build_timeline(frames: list[dict], segments: list[dict], ocr_map: dict[int, 
     return tl
 
 
+# ---------------------------------------------------------------- 多语言报告
+REPORT_LANGS = ("zh", "en")
+
+_I18N = {
+    # (zh, en)
+    "title": ("视频理解报告", "Video Understanding Report"),
+    "status": ("状态", "Status"),
+    "duration": ("时长", "Duration"),
+    "resolution": ("分辨率", "Resolution"),
+    "fps": ("帧率", "FPS"),
+    "codec": ("编码", "Codec"),
+    "audio": ("音频", "Audio"),
+    "no_audio": ("无音轨", "no audio track"),
+    "range": ("分析区间", "Analyzed range"),
+    "range_note": ("（其余部分未分析）", "(the rest was not analyzed)"),
+    "mode": ("分析模式", "Mode"),
+    "keyframes": ("关键帧", "keyframes"),
+    "speech_segments": ("语音段", "speech segments"),
+    "text_frames": ("画面文字帧", "text frames"),
+    "trans_lang": ("转写语言", "Transcribed language"),
+    "voice_lang": ("语音语言", "Detected voice language"),
+    "no_valid_speech": ("（未检测到有效语音段）", "(no usable speech segments)"),
+    "no_voice": ("语音: 未检测到人声（静音/纯音乐）", "Speech: no human voice detected (silent/music only)"),
+    "elapsed": ("耗时", "Elapsed"),
+    "generated": ("生成时间", "Generated at"),
+    "warnings": ("警告", "Warnings"),
+    "reading_guide": ("给 AI 的阅读指引：先看下方 `contact_sheet.jpg` 全片总览，再按时间线定位。需要看细节时打开 `frames/` 中对应帧（帧号与时间码见时间线）。",
+                      "Reading guide for AI: start with the `contact_sheet.jpg` overview below, then locate moments via the timeline. Open the matching `frames/frame_XXX_*.jpg` when you need detail."),
+    "overview": ("速览", "Overview"),
+    "cuts": ("场景切换点", "scene cuts"),
+    "keyframes_unit": ("关键帧", "keyframes"),
+    "speech_unit": ("语音段", "speech segments"),
+    "text_unit": ("出现画面文字的帧", "frames with on-screen text"),
+    "repeated_text": ("反复出现的画面文字", "Recurring on-screen text"),
+    "persistent_ui": ("常驻界面文字（导航/状态栏等，非内容）", "Persistent UI text (nav/status bar etc., not content)"),
+    "sparse_note": ("注意: 转写语音仅占音轨的", "Note: transcribed speech covers only"),
+    "sparse_tail": ("，可能有背景音乐/环境音盖过人声导致漏识别；口播内容请以画面字幕为准",
+                    "of the audio track; background music/noise may have masked speech - trust on-screen captions over ASR"),
+    "timeline": ("内容时间线", "Content timeline"),
+    "no_frames": ("（无画面帧：纯音频输入或视频流不可用；语音见文末完整转写）",
+                  "(no video frames: audio-only input or broken video stream; see full transcript at the end)"),
+    "scene_cut": ("场景切换", "scene cut"),
+    "frame": ("帧", "Frame"),
+    "ocr_same": ("画面文字: （同上一帧）", "On-screen text: (same as previous frame)"),
+    "ocr_label": ("画面文字", "On-screen text"),
+    "speech_label": ("语音", "Speech"),
+    "low_conf": ("（低置信，仅供参考）", "(low confidence, treat with caution)"),
+    "no_text_speech": ("（无文字/语音内容，画面见", "(no text/speech content here; see frame"),
+    "keyframe_label": ("关键帧", "Keyframe"),
+    "index": ("关键帧索引", "Keyframe index"),
+    "time": ("时间", "Time"),
+    "file": ("文件", "File"),
+    "diff": ("帧间差异", "Frame diff"),
+    "is_cut": ("场景切点", "Scene cut"),
+    "yes": ("是", "Y"),
+    "same": ("同上", "same"),
+    "full_transcript": ("完整语音转写", "Full speech transcript"),
+    "trans_unavailable": ("（转写不可用:", "(transcription unavailable:"),
+    "no_speech_content": ("（无语音内容或音轨为空）", "(no speech content, or the audio track is empty)"),
+    "files": ("文件清单", "Output files"),
+    "f_report": ("本报告", "this report"),
+    "f_json": ("机器可读结构化数据", "machine-readable structured data"),
+    "f_sheet": ("关键帧宫格总览（带时间码）", "contact sheet of keyframes with timecodes"),
+    "f_frames": ("关键帧原图", "keyframe images"),
+    "f_srt": ("语音字幕", "speech subtitles"),
+}
+
+def T(key: str, lang: str = "zh") -> str:
+    zh, en = _I18N[key]
+    return zh if lang != "en" else en
+
+
+def _pct(x: float, lang: str = "zh") -> str:
+    return f"{x:.0%}"
+
+
 def top_keywords(timeline: list[dict], top: int = 8) -> tuple[list[str], list[str]]:
     """从各帧 OCR 文本里找反复出现的短语。
     返回 (内容关键词, 常驻界面文字)。判定：
@@ -893,103 +969,116 @@ def top_keywords(timeline: list[dict], top: int = 8) -> tuple[list[str], list[st
 
 
 def render_report(meta: dict, probe: dict, frames: list[dict], timeline: list[dict],
-                  trans: dict, ocr_used: bool, warnings: list[str], status: str) -> str:
+                  trans: dict, ocr_used: bool, warnings: list[str], status: str,
+                  report_lang: str = "zh") -> str:
     L = []
     A = L.append
+    lg = report_lang if report_lang in REPORT_LANGS else "zh"
+    zh_mode = lg == "zh"
     stem = Path(meta["input"]).name
-    A(f"# 视频理解报告 · {stem}")
+    A(f"# {T('title', lg)} · {stem}")
     A("")
-    A(f"- 状态: **{status}**" + (f"（警告 {len(warnings)} 条）" if warnings else ""))
-    A(f"- 时长: {fmt_ts(probe['duration'])}（{probe['duration']:.1f}s） | 分辨率: {probe['width']}x{probe['height']} | 帧率: {probe['fps']} | 编码: {probe['vcodec']}"
-      + (f" | 音频: {probe['acodec']} {probe['audio_channels']}ch" if probe['has_audio'] else " | 无音轨"))
+    warn_n = f"（{T('warnings', lg)} {len(warnings)}）" if zh_mode else f" ({T('warnings', lg)}: {len(warnings)})"
+    A(f"- {T('status', lg)}: **{status}**" + (warn_n if warnings else ""))
+    dur = f"{T('duration', lg)}: {fmt_ts(probe['duration'])}（{probe['duration']:.1f}s）" if zh_mode else f"{T('duration', lg)}: {fmt_ts(probe['duration'])} ({probe['duration']:.1f}s)"
+    A(f"- {dur} | {T('resolution', lg)}: {probe['width']}x{probe['height']} | {T('fps', lg)}: {probe['fps']} | {T('codec', lg)}: {probe['vcodec']}"
+      + (f" | {T('audio', lg)}: {probe['acodec']} {probe['audio_channels']}ch" if probe['has_audio'] else f" | {T('no_audio', lg)}"))
     if meta.get("start", 0) > 0.05 or meta.get("end", probe["duration"]) < probe["duration"] - 0.05:
-        A(f"- 分析区间: {fmt_ts(meta['start'], True)} → {fmt_ts(meta['end'], True)}（其余部分未分析）")
+        A(f"- {T('range', lg)}: {fmt_ts(meta['start'], True)} → {fmt_ts(meta['end'], True)} {T('range_note', lg)}")
     lang_txt = ""
     if trans.get("segments") and trans.get("language"):
-        lang_txt = f" | 转写语言: {trans.get('language')}({trans.get('language_prob')})"
+        lang_txt = f" | {T('trans_lang', lg)}: {trans.get('language')}({trans.get('language_prob')})"
     elif trans.get("language") and (trans.get("language_prob") or 0) >= 0.5:
-        lang_txt = f" | 语音语言: {trans.get('language')}({trans.get('language_prob')})（未检测到有效语音段）"
+        lang_txt = f" | {T('voice_lang', lg)}: {trans.get('language')}({trans.get('language_prob')}) {T('no_valid_speech', lg)}"
     elif probe["has_audio"] and not trans.get("error"):
-        lang_txt = " | 语音: 未检测到人声（静音/纯音乐）"
-    A(f"- 分析模式: {meta['mode']} | 关键帧: {len(frames)} 张 | 语音段: {len(trans.get('segments', []))} | 画面文字帧: {sum(1 for t in timeline if t['ocr'])}" + lang_txt)
+        lang_txt = f" | {T('no_voice', lg)}"
+    unit = "张" if zh_mode else ""
+    A(f"- {T('mode', lg)}: {meta['mode']} | {T('keyframes', lg)}: {len(frames)}{unit} | {T('speech_segments', lg)}: {len(trans.get('segments', []))} | {T('text_frames', lg)}: {sum(1 for t in timeline if t['ocr'])}{unit}" + lang_txt)
     # 语音稀疏提示：有人声音轨但转写占比过低 → 可能 BGM/环境音盖过人声
     if trans.get("segments") and probe["has_audio"] and not trans.get("error") and not trans.get("silent"):
         ana_dur = max(0.1, meta.get("end", probe["duration"]) - meta.get("start", 0.0))
         spk = sum(x["end"] - x["start"] for x in trans["segments"]) / ana_dur
         if spk < 0.15:
-            A(f"- 注意: 转写语音仅占音轨的 {spk:.0%}，可能有背景音乐/环境音盖过人声导致漏识别；口播内容请以画面字幕为准")
-    A(f"- 耗时: {meta['elapsed']}s | 生成时间: {meta['generated_at']}")
+            if zh_mode:
+                A(f"- {T('sparse_note', lg)} {spk:.0%}{T('sparse_tail', lg)}")
+            else:
+                A(f"- {T('sparse_note', lg)} {spk:.0%} {T('sparse_tail', lg)}")
+    A(f"- {T('elapsed', lg)}: {meta['elapsed']}s | {T('generated', lg)}: {meta['generated_at']}")
     if warnings:
-        A("- 警告: " + "；".join(warnings))
+        A(f"- {T('warnings', lg)}: " + "；".join(warnings))
     A("")
-    A("> 给 AI 的阅读指引：先看下方 `contact_sheet.jpg` 全片总览，再按时间线定位。需要看细节时打开 `frames/` 中对应帧（帧号与时间码见时间线）。")
+    A("> " + T('reading_guide', lg))
     A("")
-    A("## 速览")
+    A(f"## {T('overview', lg)}")
     A("")
     n_cut = sum(1 for t in timeline if t["is_scene_cut"])
-    A(f"- 场景切换点 {n_cut} 个 / 关键帧 {len(frames)} 张 / 语音段 {len(trans.get('segments', []))} 段 / 出现画面文字的帧 {sum(1 for t in timeline if t['ocr'])} 张")
+    if zh_mode:
+        A(f"- {T('cuts', lg)} {n_cut} 个 / {T('keyframes_unit', lg)} {len(frames)} 张 / {T('speech_unit', lg)} {len(trans.get('segments', []))} 段 / {T('text_unit', lg)} {sum(1 for t in timeline if t['ocr'])} 张")
+    else:
+        A(f"- {n_cut} {T('cuts', lg)} / {len(frames)} {T('keyframes_unit', lg)} / {len(trans.get('segments', []))} {T('speech_unit', lg)} / {sum(1 for t in timeline if t['ocr'])} {T('text_unit', lg)}")
     kws, ui_kws = top_keywords(timeline)
+    sep = "、" if zh_mode else ", "
     if kws:
-        A("- 反复出现的画面文字: " + "、".join(kws))
+        A(f"- {T('repeated_text', lg)}: " + sep.join(kws))
     if ui_kws:
-        A("- 常驻界面文字（导航/状态栏等，非内容）: " + "、".join(ui_kws))
+        A(f"- {T('persistent_ui', lg)}: " + sep.join(ui_kws))
     A("")
-    A("## 内容时间线")
+    A(f"## {T('timeline', lg)}")
     A("")
     if not timeline:
-        A("（无画面帧：纯音频输入或视频流不可用；语音见文末完整转写）")
+        A(T("no_frames", lg))
     prev_ocr = None
     for item in timeline:
-        tag = " · 场景切换" if item["is_scene_cut"] else ""
-        A(f"### [{item['ts']}] 帧 {item['index']}{tag}")
+        tag = f" · {T('scene_cut', lg)}" if item["is_scene_cut"] else ""
+        A(f"### [{item['ts']}] {T('frame', lg)} {item['index']}{tag}")
         if item["ocr"]:
             if item["ocr"] == prev_ocr:
-                A("- 画面文字: （同上一帧）")
+                A(f"- {T('ocr_same', lg)}")
             else:
-                A(f"- 画面文字: {item['ocr']}")
+                A(f"- {T('ocr_label', lg)}: {item['ocr']}")
                 prev_ocr = item["ocr"]
         if item["asr"]:
             for s in item["asr"]:
-                flag = "（低置信，仅供参考）" if s.get("low_conf") else ""
+                flag = f" {T('low_conf', lg)}" if s.get("low_conf") else ""
                 rng = f"{fmt_ts(s['start'])} - {fmt_ts(s['end'])}" if s["end"] - s["start"] > 0.6 else fmt_ts(s["start"])
-                A(f"- 语音 [{rng}]: {s['text']}{flag}")
+                A(f"- {T('speech_label', lg)} [{rng}]: {s['text']}{flag}")
         if not item["ocr"] and not item["asr"]:
-            A(f"- （无文字/语音内容，画面见 `{item['frame']}`）")
-        A(f"- 关键帧: `{item['frame']}`")
+            A(f"- {T('no_text_speech', lg)} `{item['frame']}`）" if zh_mode else f"- {T('no_text_speech', lg)} `{item['frame']}`)")
+        A(f"- {T('keyframe_label', lg)}: `{item['frame']}`")
         A("")
-    A("## 关键帧索引")
+    A(f"## {T('index', lg)}")
     A("")
-    A("| 帧 | 时间 | 文件 | 帧间差异 | 场景切点 | 画面文字 |")
+    A(f"| {T('frame', lg)} | {T('time', lg)} | {T('file', lg)} | {T('diff', lg)} | {T('is_cut', lg)} | {T('ocr_label', lg)} |")
     A("|---|---|---|---|---|---|")
     prev_cell = None
     for item in timeline:
         ocr_cell = (item["ocr"] or "")[:60]
-        cell = "同上" if (ocr_cell and ocr_cell == prev_cell) else ocr_cell
+        cell = T("same", lg) if (ocr_cell and ocr_cell == prev_cell) else ocr_cell
         if ocr_cell:
             prev_cell = ocr_cell
-        A(f"| {item['index']} | {item['ts']} | `{item['frame']}` | {item['diff']} | {'是' if item['is_scene_cut'] else ''} | {cell} |")
+        A(f"| {item['index']} | {item['ts']} | `{item['frame']}` | {item['diff']} | {T('yes', lg) if item['is_scene_cut'] else ''} | {cell} |")
     A("")
-    A("## 完整语音转写")
+    A(f"## {T('full_transcript', lg)}")
     A("")
     if trans.get("segments"):
         off = meta.get("start", 0.0) or 0.0
         for s in trans["segments"]:
-            flag = "（低置信）" if s.get("low_conf") else ""
+            flag = f" {T('low_conf', lg)}" if s.get("low_conf") else ""
             A(f"- [{fmt_ts(s['start'] + off, True)} - {fmt_ts(s['end'] + off, True)}] {s['text']}{flag}")
     elif trans.get("error"):
-        A(f"（转写不可用: {trans['error']}）")
+        A(f"{T('trans_unavailable', lg)} {trans['error']}）" if zh_mode else f"{T('trans_unavailable', lg)} {trans['error']})")
     else:
-        A("（无语音内容或音轨为空）")
+        A(T("no_speech_content", lg))
     A("")
-    A("## 文件清单")
+    A(f"## {T('files', lg)}")
     A("")
-    A("- `report.md` 本报告")
-    A("- `timeline.json` 机器可读结构化数据")
+    A(f"- `report.md` {T('f_report', lg)}")
+    A(f"- `timeline.json` {T('f_json', lg)}")
     if frames:
-        A("- `contact_sheet.jpg` 关键帧宫格总览（带时间码）")
-        A("- `frames/` 关键帧原图")
+        A(f"- `contact_sheet.jpg` {T('f_sheet', lg)}")
+        A(f"- `frames/` {T('f_frames', lg)}")
     if trans.get("segments"):
-        A("- `transcript.srt` 语音字幕")
+        A(f"- `transcript.srt` {T('f_srt', lg)}")
     A("")
     return "\n".join(L)
 
@@ -1010,6 +1099,7 @@ def manifest_key(probe: dict, meta: dict, args) -> str:
         "max_frames": meta["max_frames"], "no_audio": meta["no_audio"], "no_ocr": meta["no_ocr"],
         "start": meta["start"], "end": meta["end"], "frame_width": meta["frame_width"],
         "ocr_lang": getattr(args, "ocr_lang", ""), "prompt": getattr(args, "initial_prompt", None),
+        "report_lang": getattr(args, "report_lang", "zh"),
         "ocr_engine": ocr_engine(), "version": VERSION,
     }, sort_keys=True, ensure_ascii=False)
 
@@ -1058,7 +1148,8 @@ def process(input_arg: str, args, multi: bool) -> dict:
             old = json.loads(manifest_path.read_text(encoding="utf-8"))
             if old.get("key") == key:
                 return {"output_dir": str(out_dir), "report": str(report_path), "status": old.get("status", "ok"),
-                        "elapsed": 0.0, "cached": True}
+                        "elapsed": 0.0, "cached": True,
+                        "report_lang": getattr(args, "report_lang", "zh")}
         except Exception:  # noqa: BLE001
             pass
 
@@ -1192,7 +1283,9 @@ def process(input_arg: str, args, multi: bool) -> dict:
     meta["ocr_used"] = bool(ocr_map)
     meta["contact_sheet"] = str(sheet_path) if sheet_ok else None
 
-    report = render_report(meta, probe, frames, timeline, trans, bool(ocr_map), warnings, status)
+    rlang = getattr(args, "report_lang", "zh")
+    meta["report_lang"] = rlang
+    report = render_report(meta, probe, frames, timeline, trans, bool(ocr_map), warnings, status, report_lang=rlang)
     report_path.write_text(report, encoding="utf-8")
 
     kws_content, kws_ui = top_keywords(timeline)
@@ -1223,7 +1316,7 @@ def process(input_arg: str, args, multi: bool) -> dict:
 
     return {"output_dir": str(out_dir), "report": str(report_path), "status": status,
             "elapsed": elapsed, "cached": False, "frames": len(frames),
-            "segments": len(segments), "warnings": warnings}
+            "segments": len(segments), "warnings": warnings, "report_lang": rlang}
 
 
 # ---------------------------------------------------------------- CLI
@@ -1286,6 +1379,7 @@ def cmd_look(argv: list[str]) -> int:
     ap.add_argument("--ocr-engine", default="auto", choices=["auto", "rapid", "tesseract"])
     ap.add_argument("--ocr-lang", default="chi_sim+eng")
     ap.add_argument("--print", dest="print_mode", default="md", choices=["md", "json", "quiet"])
+    ap.add_argument("--report-lang", default="zh", choices=list(REPORT_LANGS))
     a = ap.parse_args(argv)
 
     global _OCR_FORCE
@@ -1320,16 +1414,21 @@ def cmd_look(argv: list[str]) -> int:
         print(json.dumps({"input": str(src), "duration": probe["duration"],
                           "elapsed": el, "results": results}, ensure_ascii=False, indent=2))
     elif a.print_mode == "md":
-        print(f"[look] {src.name} · {probe['width']}x{probe['height']} · {fmt_ts(probe['duration'])} · {el}s")
+        lg = a.report_lang
+        head = "瞬看" if lg == "zh" else "look"
+        ocr_l = "文字" if lg == "zh" else "Text"
+        none_l = "（未识别到）" if lg == "zh" else "(nothing recognized)"
+        fail_l = "抽帧失败" if lg == "zh" else "frame grab failed"
+        print(f"[{head}] {src.name} · {probe['width']}x{probe['height']} · {fmt_ts(probe['duration'])} · {el}s")
         for r in results:
             if not r["ok"]:
-                print(f"- {r['ts']} 抽帧失败")
+                print(f"- {r['ts']} {fail_l}")
                 continue
             print(f"- {r['ts']}  {r['frame']}")
             if r["ocr"]:
-                print(f"    文字: {r['ocr']}")
+                print(f"    {ocr_l}: {r['ocr']}")
             elif do_ocr:
-                print("    文字: （未识别到）")
+                print(f"    {ocr_l}: {none_l}")
     return 0 if all(r["ok"] for r in results) else 3
 
 
@@ -1429,6 +1528,7 @@ def cmd_watch(argv: list[str]) -> int:
     ap.add_argument("--ocr-engine", default="auto", choices=["auto", "rapid", "tesseract"])
     ap.add_argument("--ocr-lang", default="chi_sim+eng")
     ap.add_argument("--print", dest="print_mode", default="ndjson", choices=["ndjson", "md", "quiet"])
+    ap.add_argument("--report-lang", default="zh", choices=list(REPORT_LANGS))
     a = ap.parse_args(argv)
 
     global _OCR_FORCE
@@ -1461,10 +1561,15 @@ def cmd_watch(argv: list[str]) -> int:
             if a.print_mode == "ndjson":
                 print(line, flush=True)
             elif a.print_mode == "md":
+                lg = a.report_lang
+                asr_l = "语音" if lg == "zh" else "Speech"
+                chg_l = "画面变化" if lg == "zh" else "Visual change"
+                txt_l = "文字" if lg == "zh" else "Text"
+                none_l = "（无）" if lg == "zh" else "(none)"
                 if ev.get("type") == "asr":
-                    print(f"[{fmt_ts(ev['t'], True)}] 语音: {ev['asr']}", flush=True)
+                    print(f"[{fmt_ts(ev['t'], True)}] {asr_l}: {ev['asr']}", flush=True)
                 elif ev.get("type") == "frame" and ev.get("changed"):
-                    print(f"[{fmt_ts(ev['t'], True)}] 画面变化 diff={ev.get('diff')} 文字: {ev.get('ocr') or '（无）'}", flush=True)
+                    print(f"[{fmt_ts(ev['t'], True)}] {chg_l} diff={ev.get('diff')} {txt_l}: {ev.get('ocr') or none_l}", flush=True)
             ev_f.write(line + "\n")
             ev_f.flush()
 
@@ -1596,6 +1701,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true", help="忽略缓存强制重算")
     p.add_argument("--timeout", type=int, default=600, help="单项操作超时秒数")
     p.add_argument("--download-dir", default=None, help="URL 下载保存目录")
+    p.add_argument("--report-lang", default="zh", choices=list(REPORT_LANGS),
+                   help="报告输出语言: zh 中文(默认) / en English")
     p.add_argument("--print", dest="print_mode", default="summary", choices=["summary", "md", "json", "quiet"],
                    help="stdout 输出：summary(默认)/md/json/quiet")
     p.add_argument("--version", action="version", version=f"video-eye {VERSION}")
@@ -1613,18 +1720,29 @@ def print_result(res: dict, mode: str) -> None:
         print(rp.read_text(encoding="utf-8") if rp.exists() else "")
         return
     # summary
+    lg = res.get("report_lang", "zh")
+    cached_txt = "  (缓存)" if lg == "zh" else "  (cached)"
+    out_txt = "输出目录" if lg == "zh" else "Output dir"
+    warn_txt = "警告" if lg == "zh" else "Warnings"
+    sheet_txt = "宫格" if lg == "zh" else "Contact sheet"
+    rpt_txt = "报告" if lg == "zh" else "Report"
     print(f"[video-eye] {res['status']}  {res.get('elapsed', 0)}s"
-          + ("  (缓存)" if res.get("cached") else "")
-          + f"  输出目录: {res['output_dir']}")
+          + (cached_txt if res.get("cached") else "")
+          + f"  {out_txt}: {res['output_dir']}")
     if res.get("warnings"):
-        print("  警告: " + "；".join(res["warnings"])[:400])
+        print(f"  {warn_txt}: " + ("；" if lg == "zh" else "; ").join(res["warnings"])[:400])
     sheet = Path(res["output_dir"]) / "contact_sheet.jpg"
     if sheet.exists():
-        print(f"  宫格: {sheet}")
-    print(f"  报告: {res['report']}")
+        print(f"  {sheet_txt}: {sheet}")
+    print(f"  {rpt_txt}: {res['report']}")
 
 
 def main(argv: list[str] | None = None) -> int:
+    # stdout 被管道截断（如 | head）时按 unix 惯例静默退出，不打印 BrokenPipeError 栈
+    try:
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+    except (AttributeError, ValueError, OSError):
+        pass
     argv_l = list(sys.argv[1:] if argv is None else argv)
     if argv_l and argv_l[0] == "look":
         return cmd_look(argv_l[1:])
